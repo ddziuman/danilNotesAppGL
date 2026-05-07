@@ -1,6 +1,8 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 import DanilNotesApp 1.0
 
 Window {
@@ -30,6 +32,14 @@ Window {
                     text: qsTr("Notes List (Count: %L1)").arg(notesModel.count)
                     font.pixelSize: 18
                     font.bold: true
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                Label {
+                    text: notesModel.activeFileName
+                    wrapMode: Text.Wrap
+                    font.pixelSize: 16
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -68,6 +78,45 @@ Window {
                             }
                         }
                     }
+
+                    Button {
+                        id: saveAsButton
+                        text: qsTr("Save as...")
+                        onClicked: {
+                            saveAsDialog.open();
+                        }
+                    }
+
+                    Button {
+                        id: openFileButton
+                        text: qsTr("Open file...")
+                        onClicked: {
+                            loadDialog.open();
+                        }
+                    }
+
+                    FileDialog {
+                        id: saveAsDialog
+                        currentFolder: StandardPaths.writableLocation(StandardPaths.AppDataLocation)
+                        fileMode: FileDialog.SaveFile
+                        nameFilters: ["JSON files (*.json)"]
+                        defaultSuffix: "json"
+                        onAccepted: {
+                            notesModel.saveAs(currentFile);
+                        }
+                    }
+
+                    FileDialog {
+                        id: loadDialog
+                        currentFolder: StandardPaths.writableLocation(StandardPaths.AppDataLocation)
+                        fileMode: FileDialog.ReadOnly
+                        nameFilters: ["JSON files (*.json)"]
+                        defaultSuffix: "json"
+                        onAccepted: {
+                            notesModel.load(currentFile);
+                            notesList.currentIndex = notesModel.count > 0 ? 0 : -1;
+                        }
+                    }
                 }
             }
         }
@@ -89,7 +138,6 @@ Window {
                 TextField {
                     id: titleField
                     Layout.fillWidth: true
-                    text: notesList.currentItem ? notesList.currentItem.title : ""
                     enabled: notesList.currentIndex >= 0
                     placeholderText: qsTr("Title")
                     leftPadding: 12
@@ -97,10 +145,16 @@ Window {
                     topPadding: 8
                     bottomPadding: 8
                     font.bold: true
-                    onTextChanged: {
+                    onTextEdited: {
                         if (notesList.currentIndex >= 0) {
                             notesModel.updateTitle(notesList.currentIndex, text)
                         }
+                    }
+
+                    Binding {
+                        target: titleField
+                        property: "text"
+                        value: notesList.currentItem ? notesList.currentItem.title : ""
                     }
                 }
 
@@ -108,15 +162,20 @@ Window {
                     id: contentArea
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    text: notesList.currentItem ? notesList.currentItem.content : ""
                     enabled: notesList.currentIndex >= 0
                     placeholderText: qsTr("Note content...")
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true
-                    onTextChanged: {
+                    onTextEdited: {
                         if (notesList.currentIndex >= 0) {
                             notesModel.updateNote(notesList.currentIndex, text)
                         }
+                    }
+
+                    Binding {
+                        target: contentArea
+                        property: "text"
+                        value: notesList.currentItem ? notesList.currentItem.content : ""
                     }
                 }
             }
